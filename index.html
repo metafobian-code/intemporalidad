@@ -79,11 +79,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 <h3>La profundidad, la niebla y el borde</h3>
 <p>Lo que está al frente se ve nítido y lo del fondo se desenfoca, como en una fotografía. La niebla gris del interior y el polvo del borde no son nodos: son atmósfera. El borde tiene un papel al final del poema.</p>
 <h3>El poema</h3>
-<p>Los versos aparecen uno por uno y la red reacciona a ellos:</p>
+<p>Los versos aparecen uno por uno. El programa lee cada verso y busca en él negaciones (<em>no, nada, sin, nunca…</em>) y palabras de contacto, pertenencia, movimiento o límite. La red reacciona según lo que encuentra:</p>
 <ul>
-<li><em>“Todo está a mi alcance y nada puedo tocar”</em>: los enlaces se encogen y la red se deshace en puntos sueltos.</li>
-<li><em>“Y es que no estoy en la red”</em>: los enlaces regresan.</li>
-<li><em>“soy su límite…”</em>: la cámara se aleja, los nodos se apagan y solo brilla la frontera de la esfera. Quien mira no está dentro de la red: es su borde.</li>
+<li><em>“Siento la embriaguez de lo que no se mueve”</em>: negación + movimiento. La cámara deja de girar: quien mira se queda inmóvil.</li>
+<li><em>“Todo está a mi alcance y nada puedo tocar”</em>: negación + contacto. El umbral de conexión baja al 58% y la red se deshace en puntos sueltos.</li>
+<li><em>“Y es que no estoy en la red”</em>: negación + pertenencia. Los enlaces regresan.</li>
+<li><em>“soy su límite…”</em>: la palabra límite. La cámara se aleja, los nodos se apagan y solo brilla la frontera de la esfera. Quien mira no está dentro de la red: es su borde.</li>
 </ul>
 <h3>Ninguna visita se repite</h3>
 <p>Cada vez que se abre la obra, la red nace de una semilla distinta, tomada de la fecha y la hora exactas. Cambian la posición de los nodos, el número de racimos y su forma. La primera línea de <code>rot4d.log</code> muestra la semilla de tu visita: esa constelación no volverá a aparecer.</p>
@@ -96,7 +97,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 <ul>
 <li><code>rot4d.log</code> (arriba a la izquierda): los ángulos de giro y la matriz de rotación (4×4, 5×5 o 7×7) que se aplica en cada instante.</li>
 <li><code>nodos.stream</code> (arriba a la derecha): coordenadas de nodos al azar en 4D y en 3D, su luz, el total de enlaces vivos y cada nota que suena.</li>
-<li><code>parse(verso)</code> (abajo a la izquierda): analiza cada verso, extrae sus palabras clave y escribe qué le hace a la red. Con el sonido activo, también anota el acorde del que salen las notas.</li>
+<li><code>parse(verso)</code> (abajo a la izquierda): muestra el análisis real de cada verso (palabras, sílabas, negaciones y palabras clave encontradas) y las reglas que se activaron sobre la red. Con el sonido activo, también anota el acorde del que salen las notas.</li>
 <li><code>proyectar.js</code> (abajo a la derecha): escribe el código que proyecta la hiperesfera a tres dimensiones, y luego vuelve a empezar.</li>
 </ul>
 <p>Los colores siguen los de un editor de código: <span style="color:#c678dd">palabras reservadas</span>, <span style="color:#61afef">funciones</span>, <span style="color:#e06c75">variables</span>, <span style="color:#d19a66">números</span>, <span style="color:#98c379">textos entre comillas</span>, <span style="color:#7f848e;font-style:italic">comentarios</span>, <span style="color:#e5c07b">el indicador &gt;&gt;&gt;</span> y <span style="color:#56b6c2">los símbolos ♪ ♫ →</span>.</p>
@@ -192,15 +193,31 @@ const QS=24,Q=new Float32Array(N*QS),B=new Float32Array(N),F=new Float32Array(N)
 const CW=[0.91,0.925,0.96];
 let prevE=new Set();const births=[];
 const LINES=['Siento la embriaguez de lo que no se mueve,','la ilusión de haber conquistado el espacio sin salir de mi habitación:','una especie de omnipresencia divina y miserable.','Todo está a mi alcance y nada puedo tocar.','Y es que no estoy en la red:','soy su límite…'];
+const SIN_ACENTO=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const LEXICO={negacion:['no','nada','nunca','jamas','ni','sin','nadie','ningun','ninguno','ninguna','tampoco'],
+contacto:['tocar','toco','toca','tocan','alcance','alcanzar','alcanzo','rozar','rozo','abrazar','abrazo','tacto'],
+pertenencia:['red','estoy','dentro','pertenezco','parte'],
+movimiento:['mueve','mover','muevo','moverse','gira','girar','avanza'],
+quietud:['inmovil','quieto','quieta','quietud'],
+limite:['limite','borde','frontera','orilla','margen']};
+function analizar(texto){const tok=texto.toLowerCase().match(/[a-záéíóúüñ]+/g)||[],sil=tok.reduce((a,w)=>a+(w.match(/[aeiouáéíóúü]+/g)||[]).length,0);
+const hall={};for(const k in LEXICO)hall[k]=tok.filter(w=>LEXICO[k].includes(SIN_ACENTO(w)));
+const neg=hall.negacion.length>0,r={tokens:tok.length,sil,chars:texto.length,hall,thr:1,lim:0,quieto:false,efectos:[]};
+if((neg&&hall.movimiento.length)||hall.quietud.length){r.quieto=true;r.efectos.push('camara.v = 0  # negación + movimiento: lo que no se mueve')}
+if(neg&&hall.contacto.length){r.thr=0.58;r.efectos.push('umbral *= 0.58  # negación + contacto','romper(enlaces)')}
+else if(neg&&hall.pertenencia.length){r.efectos.push('yo not in red  # negación + pertenencia','umbral *= 1.00  # restaurar enlaces')}
+if(hall.limite.length){r.lim=1;r.efectos.push('lim = 1.0  # límite: yo = frontera(red)','apagar(nodos); encender(borde)')}
+if(!r.efectos.length)r.efectos.push(neg?`# negación '${hall.negacion[0]}' sin objeto: la red solo escucha`:'# ninguna regla: la red solo escucha');return r}
+const AN=LINES.map(analizar);
 const lineEl=document.getElementById('line'),txt=document.getElementById('txt'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let li=-1,lt=0,showPoem=true,thrMul=1,lim=0,fadeT,custom=null,spdMul=1,briM=1,unlocked=false;
+let camV=1,li=-1,lt=0,showPoem=true,thrMul=1,lim=0,fadeT,custom=null,spdMul=1,briM=1,unlocked=false;
 function setLine(i){if(i===-1&&li===LINES.length-1)unlock24();li=i;if(showPoem)conPoem(i);audioChord(i);clearTimeout(fadeT);lineEl.style.opacity=0;fadeT=setTimeout(()=>{lineEl.textContent=i>=0?LINES[i]:'';lineEl.style.opacity=i>=0&&showPoem?1:0},1700)}
 if(still){lineEl.textContent=LINES.join(' ');lineEl.classList.add('still')}
 function poemTick(now){if(custom){if(now>custom.until){custom=null;lt=now}else{thrMul+=(custom.thr-thrMul)*0.015;lim+=(custom.lim-lim)*0.01;spdMul+=(custom.spd-spdMul)*0.02;briM+=(custom.bri-briM)*0.02;return}}
 spdMul+=(1-spdMul)*0.02;briM+=(1-briM)*0.02;
 if(still||!showPoem){thrMul+=(1-thrMul)*0.02;lim-=lim*0.02;return}const hold=li===-1?3500:li===LINES.length-1?12000:li===3?7500:6200;
 if(now-lt>hold){lt=now;setLine(li+1>=LINES.length?-1:li+1)}
-const tThr=li===3?0.58:1,tLim=li===LINES.length-1?1:0;thrMul+=(tThr-thrMul)*0.012;lim+=(tLim-lim)*0.008}
+const an=li>=0?AN[li]:null,tThr=an?an.thr:1,tLim=an?an.lim:0;thrMul+=(tThr-thrMul)*0.012;lim+=(tLim-lim)*0.008;camV+=((an&&an.quieto?0:1)-camV)*0.02}
 function unlock24(){if(unlocked)return;unlocked=true;cC.push(`\n>>> desbloquear(24)  # la red de Leech\n# el poema terminó: ya puedes saltar a 24D`);dimb.textContent='Dimensiones: '+pendDim+' · 24 disponible'}
 txt.addEventListener('click',()=>{showPoem=!showPoem;txt.setAttribute('aria-pressed',showPoem);if(still){lineEl.style.display=showPoem?'':'none';return}
 if(!showPoem){clearTimeout(fadeT);lineEl.style.opacity=0;li=-1}else{lt=0}})
@@ -227,12 +244,10 @@ const cA=Con('cA',24,2.6),cB=Con('cB',24,2.2),cC=Con('cC',26,1.5),cD=Con('cD',44
 const fx=n=>(n<0?'':' ')+n.toFixed(3),TAU=Math.PI*2,md=a=>((a%TAU)+TAU)%TAU;
 function rotV(v){for(const[i,j,r]of PL[dim]){const C=Math.cos(t*r),S=Math.sin(t*r),u=C*v[i]-S*v[j];v[j]=S*v[i]+C*v[j];v[i]=u}return v}
 function rotM(){const cols=[];for(let k=0;k<dim;k++){const v=new Array(dim).fill(0);v[k]=1;cols.push(rotV(v))}return[...Array(dim).keys()].map(r=>cols.map(col=>col[r]))}
-const KEYS=[['embriaguez','no se mueve'],['espacio','habitación'],['omnipresencia','miserable'],['alcance','nada','tocar'],['no estoy','red'],['límite']];
-const MAP=[["observador.v = 0  # embriaguez inmóvil","red.v = omega('xw', 'yz', 'zw')"],["dominio = proyectar(S, R3)  # sin salir","conquista = dominio"],["all(dist(yo, n) == c for n in red)","True  # divina and miserable"],["umbral *= 0.58  # negación","romper(enlaces)"],["yo not in red  # True","restaurar(enlaces)"],["yo = frontera(red)  # ∂red","apagar(nodos); encender(borde)"]];
 let lastA=-1e9,lastB=-1e9,lastC=0,bCount=0,dState=0,dT=0;
 function conPoem(i){lastC=performance.now();if(i<0){cC.push('\n>>> silencio()\n# reiniciar ciclo');return}
-const s=LINES[i],tok=s.toLowerCase().match(/[a-záéíóúüñ]+/g)||[],sil=tok.reduce((a,w)=>a+(w.match(/[aeiouáéíóúü]+/g)||[]).length,0);
-cC.push(`\n>>> v = versos[${i}]\n>>> print(v)\n${s}\n>>> analizar(v)\n{'tokens': ${tok.length}, 'silabas': ${sil}, 'chars': ${s.length},\n 'clave': [${KEYS[i].map(k=>"'"+k+"'").join(', ')}]}\n>>> efecto(v)\n${MAP[i].join('\n')}`)}
+const s=LINES[i],r=AN[i],q=a=>'['+a.map(k=>"'"+k+"'").join(', ')+']',cl=['contacto','pertenencia','movimiento','quietud','limite'].flatMap(k=>r.hall[k]);
+cC.push(`\n>>> v = versos[${i}]\n>>> print(v)\n${s}\n>>> analizar(v)\n{'tokens': ${r.tokens}, 'silabas': ${r.sil}, 'chars': ${r.chars},\n 'negacion': ${q(r.hall.negacion)},\n 'clave': ${q(cl)}}\n>>> efecto(v)\n${r.efectos.join('\n')}`)}
 const SRC=`// proyectar.js   S³ → R³
 function rotar4([x,y,z,w], t){
   [x,w] = giro(x, w, t);       // xw
@@ -332,7 +347,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
 addEventListener('resize',resize);resize();
 
 function step(now){poemTick(now||0);
-const s=+spd.value;if(playing){t+=0.0035*s*spdMul;yaw+=0.0007*s}
+const s=+spd.value;if(playing){t+=0.0035*s*spdMul;yaw+=0.0007*s*camV}
 if(!drag){vy*=0.94;vp*=0.94;yaw+=vy*0.2;pitch=Math.max(-1.3,Math.min(1.3,pitch+vp*0.2))}
 const cdx=Math.cos(pitch)*Math.sin(yaw),cdy=Math.sin(pitch),cdz=Math.cos(pitch)*Math.cos(yaw);
 const cd=camD+0.6*lim;camera.position.set(cdx*cd,cdy*cd,cdz*cd);camera.lookAt(0,0,0);

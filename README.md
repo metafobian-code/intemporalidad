@@ -1,5 +1,7 @@
 # Hiperesfera en red
 
+**El lenguaje modifica el comportamiento del código.** El programa lee cada verso del poema y busca en él negaciones (*nada, no, sin, nunca…*) y palabras de contacto, pertenencia, movimiento o límite. Cuando aparece *“Todo está a mi alcance y nada puedo tocar”*, detecta la negación *nada* junto a las palabras de contacto *alcance* y *tocar*, y reduce gradualmente el **umbral de conexión** (la distancia máxima, medida en cuatro dimensiones, a la que dos nodos pueden enlazarse) al 58% de su valor. Los nodos no se mueven, pero dejan de alcanzarse: la red se deshace en puntos sueltos. La poesía altera literalmente las matemáticas y la geometría de la imagen.
+
 > *Siento la embriaguez de lo que no se mueve, la ilusión de haber conquistado el espacio sin salir de mi habitación: una especie de omnipresencia divina y miserable. Todo está a mi alcance y nada puedo tocar. Y es que no estoy en la red: soy su límite…*
 
 Pieza de arte generativo para navegador. Muestra una red de nodos sobre una hiperesfera que gira en 4, 5, 7 y 24 dimensiones, proyectada a tres. La acompañan un poema, música generativa y consolas de código que leen la animación en tiempo real.
@@ -38,11 +40,30 @@ El botón **Dimensiones** cambia entre:
 
 En cada dimensión se ajustan el brillo y el radio de conexión para que la red siga viéndose. La 24D, la dimensión de la red de Leech, se desbloquea solo cuando el poema termina por primera vez. Ahí la red se disuelve a propósito: quedan nudos pequeños y una niebla espesa.
 
-### El poema
-Los versos aparecen uno por uno y la red reacciona a ellos:
-- *“Todo está a mi alcance y nada puedo tocar”*: los enlaces se encogen y la red se deshace en puntos sueltos.
-- *“Y es que no estoy en la red”*: los enlaces regresan.
-- *“soy su límite…”*: la cámara se aleja, los nodos se apagan y solo brilla la frontera de la esfera.
+### El poema y sus reglas
+Los versos aparecen uno por uno. La función `analizar()` lee cada verso, lo divide en palabras, aproxima sus sílabas y busca coincidencias con un léxico. Las combinaciones que encuentra activan reglas sobre la red:
+
+| Regla | Se activa con | Efecto |
+|---|---|---|
+| Negación + movimiento | *no* + *mueve*, o *inmóvil*, *quieto* | La cámara deja de girar |
+| Negación + contacto | *nada*, *no*… + *tocar*, *alcance*, *rozar*… | El umbral de conexión baja al 58% y los enlaces se rompen |
+| Negación + pertenencia | *no*… + *red*, *estoy*, *dentro* | El umbral vuelve a su valor y los enlaces regresan |
+| Límite | *límite*, *borde*, *frontera*, *orilla* | La cámara se aleja, los nodos se apagan y solo brilla el borde |
+
+Aplicadas al poema:
+
+| Verso | Lo que detecta | Efecto |
+|---|---|---|
+| *Siento la embriaguez de lo que no se mueve,* | *no* + *mueve* | La cámara se queda quieta |
+| *la ilusión de haber conquistado el espacio sin salir de mi habitación:* | *sin*, sin objeto | Ninguno: la red solo escucha |
+| *una especie de omnipresencia divina y miserable.* | nada | Ninguno |
+| *Todo está a mi alcance y nada puedo tocar.* | *nada* + *alcance*, *tocar* | `umbral *= 0.58` |
+| *Y es que no estoy en la red:* | *no* + *estoy*, *red* | `umbral *= 1.00`: se restauran los enlaces |
+| *soy su límite…* | *límite* | `lim = 1.0`: queda solo la frontera |
+
+Todos los cambios son graduales, a lo largo de varios segundos.
+
+**Cambiar el poema:** los versos están en la constante `LINES` de `index.html`, y el léxico en `LEXICO`. Si escribes otros versos, el programa los leerá con las mismas reglas.
 
 ### Las consolas
 Cuatro consolas se escriben solas, carácter por carácter, con colores de editor de código (paleta One Dark):
@@ -51,7 +72,7 @@ Cuatro consolas se escriben solas, carácter por carácter, con colores de edito
 |---|---|---|
 | `rot4d.log` | arriba a la izquierda | Semilla de la visita, ángulos de giro y matriz de rotación (4×4, 5×5, 7×7 o un fragmento de 24×24) |
 | `nodos.stream` | arriba a la derecha | Coordenadas de nodos al azar en la hiperesfera y en 3D, su luz, enlaces vivos y cada nota que suena |
-| `parse(verso)` | abajo a la izquierda | Análisis de cada verso en formato de sesión de Python: palabras, sílabas, palabras clave y efecto sobre la red |
+| `parse(verso)` | abajo a la izquierda | El análisis real de cada verso, en formato de sesión de Python: palabras, sílabas, negaciones y palabras clave encontradas, y las reglas que se activaron |
 | `proyectar.js` | abajo a la derecha | El código que proyecta la hiperesfera a tres dimensiones |
 
 En pantallas angostas solo se muestran la primera y la tercera.
