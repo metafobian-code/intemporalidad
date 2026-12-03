@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiperesfera en red</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&family=JetBrains+Mono:wght@400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: silencioso, nocturno, contemplativo
+   IDEA: la red de la imagen es la sombra 3D de una hiperesfera que gira en 4D
+   PICTURE: la esfera ocupa toda la pantalla; nodos nacen y mueren al cruzar la cuarta dimensión
+   COLOUR and TYPE: negro absoluto y blanco frío en ambos temas; Jost ligera
+   LAYOUT: lienzo a pantalla completa, una barra discreta de controles abajo */
+:root{color-scheme:dark;--bg:#000;--ink:#e8ecf5;--mute:#8a8f9c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Jost,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:300;letter-spacing:.02em}
+.bar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:center;padding:10px 18px;border:1px solid rgba(232,236,245,.12);border-radius:14px;background:rgba(0,0,0,.55);width:max-content;max-width:calc(100vw - 24px);transition:opacity .6s}
+.bar.dim{opacity:.15}.bar:hover,.bar:focus-within{opacity:1}
+.bar label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);font-weight:300}
+.bar input[type=range]{width:110px;accent-color:#e8ecf5}
+.bar button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(232,236,245,.25);background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:0 14px;cursor:pointer}
+.bar button:focus-visible,.bar input:focus-visible{outline:2px solid #e8ecf5;outline-offset:2px}
+.tag{position:fixed;left:max(20px,env(safe-area-inset-left));top:18px;font-size:13px;color:var(--mute);font-weight:300}
+.con{position:fixed;width:min(310px,22vw);display:flex;flex-direction:column;font:12px/1.45 'JetBrains Mono',ui-monospace,monospace;color:rgba(214,220,232,.7);pointer-events:none}
+.con .hd{color:rgba(214,220,232,.38);border-bottom:1px solid rgba(232,236,245,.1);padding-bottom:5px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.con .scr{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.con pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}
+.con .cm{color:#7f848e;font-style:italic}.con .st{color:#98c379}.con .pr{color:#e5c07b}.con .sy{color:#56b6c2}.con .kw{color:#c678dd}.con .fn{color:#61afef}.con .va{color:#e06c75}.con .nu{color:#d19a66}.con .br{color:rgba(214,220,232,.45)}
+.cur{display:inline-block;width:.6em;height:1.05em;background:rgba(232,236,245,.7);vertical-align:-.18em;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#cA{left:20px;top:18px;height:calc(50vh - 40px)}#cB{right:20px;top:18px;height:calc(50vh - 40px)}
+#cC{left:20px;top:calc(50vh + 8px);bottom:100px}#cD{right:20px;top:calc(50vh + 8px);bottom:100px}
+@media(max-width:760px){#cB,#cD{display:none}.con{width:calc(50vw - 28px)}#cA{height:28vh}#cC{left:auto;right:20px;top:18px;bottom:auto;height:28vh}}
+.poem{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(780px,calc(100vw - 2*min(310px,22vw) - 90px));margin:0;text-align:center;font:italic 300 clamp(21px,2.7vw,32px)/1.35 'Cormorant Garamond',Georgia,serif;color:#eef1f8;pointer-events:none;text-wrap:balance;min-height:2.7em;opacity:0;transition:opacity 1.6s ease}
+.poem.still{opacity:1;font-size:clamp(18px,2vw,24px)}
+@media(max-width:600px){.bar input[type=range]{width:80px}.tag{display:none}.poem{bottom:calc(150px + env(safe-area-inset-bottom));width:calc(100vw - 40px)}}
+</style>
+<div id="load">Tejiendo la red…</div>
+<div id="stage" aria-label="Animación: red de nodos sobre una hiperesfera que gira en cuatro dimensiones, proyectada a tres" role="img"></div>
+<div class="con" id="cA" aria-hidden="true"><div class="hd">rot4d.log · planos xw yz zw</div><div class="scr"><pre></pre></div></div>
+<div class="con" id="cB" aria-hidden="true"><div class="hd">nodos.stream · S³ → R³</div><div class="scr"><pre></pre></div></div>
+<div class="con" id="cC" aria-hidden="true"><div class="hd">parse(verso) · análisis</div><div class="scr"><pre></pre></div></div>
+<div class="con" id="cD" aria-hidden="true"><div class="hd">proyectar.js</div><div class="scr"><pre></pre></div></div>
+<p class="poem" id="line" aria-live="polite"></p>
+<style>
+.guia{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:rgba(6,8,12,.94);border-left:1px solid rgba(232,236,245,.12);overflow-y:auto;padding:28px 28px 120px;transform:translateX(102%);transition:transform .5s ease;z-index:5}
+.guia.open{transform:none}
+.guia h2{font:italic 300 30px/1.1 'Cormorant Garamond',Georgia,serif;margin:0 0 6px}
+.guia .sub{color:var(--mute);font-size:14px;margin:0 0 22px}
+.guia h3{font:400 13px/1.3 'JetBrains Mono',ui-monospace,monospace;color:#c9cfdc;margin:24px 0 8px;padding-top:14px;border-top:1px solid rgba(232,236,245,.1)}
+.guia p,.guia li{font-size:15px;font-weight:300;line-height:1.55;color:#d6dbe6;margin:0 0 8px}
+.guia ul{padding-left:18px;margin:0 0 8px}
+.guia code{font:12.5px 'JetBrains Mono',monospace;color:#eef1f8}
+.guia .x{position:absolute;top:14px;right:14px;min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(232,236,245,.25);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+.guia .x:focus-visible{outline:2px solid #e8ecf5;outline-offset:2px}
+</style>
+<aside class="guia" id="guia" role="dialog" aria-modal="false" aria-labelledby="gt" aria-hidden="true">
+<button class="x" id="gx" type="button" aria-label="Cerrar guía">×</button>
+<h2 id="gt">Guía de la obra</h2>
+<p class="sub">Qué representa cada cosa que ves y oyes.</p>
+<h3>La esfera</h3>
+<p>No es una esfera: es la sombra en tres dimensiones de una hiperesfera, una esfera de cuatro dimensiones. Gira al mismo tiempo en tres planos (xw, yz y zw), y uno de ellos atraviesa la cuarta dimensión. Por eso la forma parece respirar y reorganizarse sin deformarse nunca.</p>
+<h3>Los nodos</h3>
+<p>Son 540 puntos que viven sobre la hiperesfera. Cuando un nodo se aleja por la cuarta dimensión, se hunde hacia el centro y se apaga. Cuando regresa, vuelve a encenderse en otro lugar. Los nodos más grandes son solo más visibles; no tienen otro significado.</p>
+<h3>La quinta dimensión</h3>
+<p>El botón <strong>Dimensiones</strong> pasa de la hiperesfera de 4D a una de 5D (S⁴), luego a una de 7D (S⁶) y vuelve a empezar. Se suman dos giros nuevos, en los planos xv y wv, donde v es la quinta coordenada. Ahora los nodos pueden escapar por dos direcciones invisibles, w y v, así que hay más formas de desaparecer y reaparecer. La esfera sigue viéndose igual de llena porque, en 5D, los nodos necesitan un radio un poco mayor para encontrarse. Las consolas pasan a mostrar cinco coordenadas y una matriz de 5×5.</p>
+<p>En 7D hay cuatro dimensiones ocultas (w, v, s y r) y ocho planos de giro. La mayoría de los nodos vive lejos de las tres dimensiones visibles, así que la red se vuelve más dispersa y nerviosa: los nodos parpadean más y los enlaces duran menos. Para que siga viéndose, se encienden los nodos que conservan aunque sea un poco de presencia en lo visible, y su radio de conexión crece hasta 1.67 veces el de 4D. Las consolas muestran siete coordenadas y una matriz de 7×7.</p>
+<h3>Las conexiones y los triángulos</h3>
+<p>Dos nodos se unen solo si están cerca en cuatro dimensiones, no en la pantalla. Por eso hay puntos que parecen juntos y no se tocan, y enlaces que nacen o se rompen sin causa visible. Cuando tres nodos están muy próximos entre sí, se forma un triángulo translúcido: son los parches densos de la red.</p>
+<h3>La profundidad, la niebla y el borde</h3>
+<p>Lo que está al frente se ve nítido y lo del fondo se desenfoca, como en una fotografía. La niebla gris del interior y el polvo del borde no son nodos: son atmósfera. El borde tiene un papel al final del poema.</p>
+<h3>El poema</h3>
+<p>Los versos aparecen uno por uno y la red reacciona a ellos:</p>
+<ul>
+<li><em>“Todo está a mi alcance y nada puedo tocar”</em>: los enlaces se encogen y la red se deshace en puntos sueltos.</li>
+<li><em>“Y es que no estoy en la red”</em>: los enlaces regresan.</li>
+<li><em>“soy su límite…”</em>: la cámara se aleja, los nodos se apagan y solo brilla la frontera de la esfera. Quien mira no está dentro de la red: es su borde.</li>
+</ul>
+<h3>Ninguna visita se repite</h3>
+<p>Cada vez que se abre la obra, la red nace de una semilla distinta, tomada de la fecha y la hora exactas. Cambian la posición de los nodos, el número de racimos y su forma. La primera línea de <code>rot4d.log</code> muestra la semilla de tu visita: esa constelación no volverá a aparecer.</p>
+<h3>El salto final: 24 dimensiones</h3>
+<p>Cuando el poema termina por primera vez, se desbloquea una última opción en <strong>Dimensiones</strong>: 24D, la dimensión de la red de Leech. Ahí la hiperesfera tiene 21 dimensiones ocultas y la red apenas alcanza a asomarse a lo visible. Se forman nudos pequeños y la niebla interior se espesa. La consola lo resume: <code>ver(red)</code> → <code>None</code>.</p>
+<h3>La imagen escucha la música</h3>
+<p>Con el sonido activo, cada nota también mueve la imagen: destella el enlace que la tocó y sus dos nodos, la esfera late un poco y su borde se enciende, y la niebla interior titila. Mientras más fuerte la nota, mayor el latido.</p>
+<h3>Las consolas</h3>
+<p>Leen la animación en tiempo real y se escriben solas.</p>
+<ul>
+<li><code>rot4d.log</code> (arriba a la izquierda): los ángulos de giro y la matriz de rotación (4×4, 5×5 o 7×7) que se aplica en cada instante.</li>
+<li><code>nodos.stream</code> (arriba a la derecha): coordenadas de nodos al azar en 4D y en 3D, su luz, el total de enlaces vivos y cada nota que suena.</li>
+<li><code>parse(verso)</code> (abajo a la izquierda): analiza cada verso, extrae sus palabras clave y escribe qué le hace a la red. Con el sonido activo, también anota el acorde del que salen las notas.</li>
+<li><code>proyectar.js</code> (abajo a la derecha): escribe el código que proyecta la hiperesfera a tres dimensiones, y luego vuelve a empezar.</li>
+</ul>
+<p>Los colores siguen los de un editor de código: <span style="color:#c678dd">palabras reservadas</span>, <span style="color:#61afef">funciones</span>, <span style="color:#e06c75">variables</span>, <span style="color:#d19a66">números</span>, <span style="color:#98c379">textos entre comillas</span>, <span style="color:#7f848e;font-style:italic">comentarios</span>, <span style="color:#e5c07b">el indicador &gt;&gt;&gt;</span> y <span style="color:#56b6c2">los símbolos ♪ ♫ →</span>.</p>
+<p>En pantallas angostas solo se muestran la primera y la tercera.</p>
+<h3>La música</h3>
+<ul>
+<li>Cada enlace que nace toca una nota: más alto en la esfera, más aguda; a la izquierda o a la derecha según su posición; más fuerte si está al frente.</li>
+<li>No hay fondo continuo ni ritmo fijo: solo suenan notas, y únicamente cuando la red forma un enlace. El silencio también es parte de la obra.</li>
+<li>Cada verso elige un acorde y las notas se toman de él, así que la armonía cambia con el poema aunque no se oiga ningún acorde sostenido.</li>
+<li>En el último verso casi no nacen notas; solo quedan algunas agudas y lejanas.</li>
+</ul>
+<h3>Controles</h3>
+<ul>
+<li>Arrastra para girar la cámara; usa la rueda del ratón para acercarte o alejarte.</li>
+<li><strong>Giro 4D</strong>: la velocidad de la rotación en la cuarta dimensión.</li>
+<li><strong>Conexiones</strong>: qué tan cerca deben estar dos nodos para unirse.</li>
+<li><strong>Profundidad</strong>: cuánto se desenfoca lo que está lejos.</li>
+<li><strong>Dimensiones</strong>: cambia entre las hiperesferas de 4D, 5D y 7D, y 24D cuando el poema termina.</li>
+<li><strong>Texto</strong> y <strong>Sonido</strong>: muestran u ocultan el poema y la música. El sonido necesita un clic para empezar.</li>
+</ul>
+</aside>
+<div class="bar" id="bar">
+<button id="gbtn" type="button" aria-expanded="false" aria-controls="guia">Guía</button>
+<button id="play" type="button" aria-label="Pausar">Pausa</button>
+<button id="txt" type="button" aria-pressed="true">Texto</button>
+<button id="snd" type="button" aria-pressed="false">Sonido</button>
+<button id="dimb" type="button" aria-pressed="false">Dimensiones: 4</button>
+<label for="spd">Giro 4D <input id="spd" type="range" min="0" max="3" step="0.1" value="1"></label>
+<label for="th">Conexiones <input id="th" type="range" min="0.2" max="0.45" step="0.01" value="0.33"></label>
+<label for="dof">Profundidad <input id="dof" type="range" min="0" max="2" step="0.1" value="1"></label>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),load=document.getElementById('load');
+if(!window.THREE){load.textContent='No se pudo cargar Three.js.';}else{
+const T=THREE;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const D0=new Date(),P2=n=>String(n).padStart(2,'0'),SEEDN=(Date.now()^Math.floor(Math.random()*1e9))>>>0;
+const SEEDS=`${D0.getFullYear()}${P2(D0.getMonth()+1)}${P2(D0.getDate())}.${P2(D0.getHours())}${P2(D0.getMinutes())}${P2(D0.getSeconds())}-${(SEEDN&0xffff).toString(16).padStart(4,'0')}`;
+const rnd=mulberry32(SEEDN);
+const g=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const n4=v=>{const l=Math.hypot(v[0],v[1],v[2],v[3])||1;return v.map(x=>x/l)};
+
+const N=540,MAXN=8,R=1;
+const centers=[],NC=11+Math.floor(rnd()*8);for(let k=0;k<NC;k++)centers.push(n4([g(),g(),g(),g()]));
+const base=new Float32Array(N*4),size=new Float32Array(N);
+for(let i=0;i<N;i++){let v;if(rnd()<0.6){const c=centers[Math.floor(rnd()*centers.length)],s=0.1+rnd()*0.18;v=n4([c[0]+s*g(),c[1]+s*g(),c[2]+s*g(),c[3]+s*g()])}else v=n4([g(),g(),g(),g()]);
+base.set(v,i*4);size[i]=rnd()<0.12?9+rnd()*4:4+rnd()*3}
+const nD=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+function mkBase(D,K,pc,s0,s1){const cs=[];for(let k=0;k<K;k++)cs.push(nD([...Array(D)].map(g)));const out=new Float32Array(N*D);
+for(let i=0;i<N;i++){let v;if(rnd()<pc){const c=cs[Math.floor(rnd()*K)],s=s0+rnd()*s1;v=nD(c.map(x=>x+s*g()))}else v=nD([...Array(D)].map(g));out.set(v,i*D)}return out}
+const BASES={4:base,5:mkBase(5,16,0.62,0.1,0.17),7:mkBase(7,18,0.66,0.09,0.15),24:mkBase(24,20,0.7,0.03,0.05)};
+const PL={4:[[0,3,1],[1,2,0.71],[2,3,0.29]]};PL[5]=PL[4].concat([[0,4,0.43],[3,4,0.19]]);PL[7]=PL[5].concat([[1,5,0.37],[5,6,0.23],[2,6,0.53]]);PL[24]=PL[7].slice();for(let k=7;k<24;k++)PL[24].push([k%3,k,0.12+0.05*(k%5)],[k-1,k,0.07+0.03*(k%4)]);
+const LZ={4:[0.96,0.5],5:[0.99,0.45],7:[0.99,0.3],24:[1,0.14]},TF={4:1,5:1.27,7:1.67,24:0.91},AX='xyzwvsrabcdefghijklmnopq',SUP={4:'³',5:'⁴',7:'⁶',24:'²³'};
+const PLN=d=>PL[d].map(([i,j])=>AX[i]+AX[j]).join(' ');
+
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setClearColor(0x000000,1);
+stage.appendChild(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,0.1,50);
+const PR=renderer.getPixelRatio();
+
+const vsh=`attribute float aB;attribute float aS;uniform float uPR;uniform float uFocus;uniform float uDof;uniform float uSoft;varying float vA;varying float vBlur;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float bl=clamp(abs(-mv.z-uFocus)*uDof*0.9,0.0,1.0);bl=max(bl,uSoft);vBlur=bl;
+vA=aB/(1.0+5.0*bl*bl*(1.0-uSoft));gl_PointSize=aS*uPR*(1.0+4.0*bl*bl*(1.0-uSoft))*(3.6/-mv.z);gl_Position=projectionMatrix*mv;}`;
+const fsh=`uniform vec3 uCol;varying float vA;varying float vBlur;
+void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;float core=smoothstep(mix(0.42,1.0,vBlur),0.0,d);float halo=pow(1.0-d,3.0)*0.4;
+float a=(core*(1.0-0.6*vBlur)+halo)*vA;gl_FragColor=vec4(uCol*a,a);}`;
+const mkMat=soft=>new T.ShaderMaterial({uniforms:{uPR:{value:PR},uFocus:{value:3},uDof:{value:1},uSoft:{value:soft},uCol:{value:new T.Color(0xe8ecf5)}},vertexShader:vsh,fragmentShader:fsh,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending});
+
+const pPos=new Float32Array(N*3),pB=new Float32Array(N);
+const pGeo=new T.BufferGeometry();pGeo.setAttribute('position',new T.BufferAttribute(pPos,3));pGeo.setAttribute('aB',new T.BufferAttribute(pB,1));pGeo.setAttribute('aS',new T.BufferAttribute(size,1));
+const pMat=mkMat(0);scene.add(new T.Points(pGeo,pMat));
+
+function cloud(n,rad,bright,sz,soft){const pos=new Float32Array(n*3),b=new Float32Array(n),s=new Float32Array(n);
+for(let i=0;i<n;i++){let x=g(),y=g(),z=g();const l=Math.hypot(x,y,z)||1,r=rad();pos[i*3]=x/l*r;pos[i*3+1]=y/l*r;pos[i*3+2]=z/l*r;b[i]=bright*(0.4+rnd()*0.6);s[i]=sz*(0.5+rnd())}
+const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('aB',new T.BufferAttribute(b,1));geo.setAttribute('aS',new T.BufferAttribute(s,1));
+const m=mkMat(soft);const o=new T.Points(geo,m);scene.add(o);return o}
+const neb=cloud(1700,()=>R*(0.35+0.6*Math.sqrt(rnd())),0.05,46,1);
+const rim=cloud(1500,()=>R*(0.97+rnd()*0.05),0.22,2.6,0);
+
+const MAXE=N*MAXN/2,lPos=new Float32Array(MAXE*6),lCol=new Float32Array(MAXE*6);
+const lGeo=new T.BufferGeometry();lGeo.setAttribute('position',new T.BufferAttribute(lPos,3));lGeo.setAttribute('color',new T.BufferAttribute(lCol,3));
+const lMat=new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending});
+scene.add(new T.LineSegments(lGeo,lMat));
+const MAXT=3200,tPos=new Float32Array(MAXT*9),tCol=new Float32Array(MAXT*9);
+const tGeo=new T.BufferGeometry();tGeo.setAttribute('position',new T.BufferAttribute(tPos,3));tGeo.setAttribute('color',new T.BufferAttribute(tCol,3));
+const tMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+scene.add(new T.Mesh(tGeo,tMat));
+
+const QS=24,Q=new Float32Array(N*QS),B=new Float32Array(N),F=new Float32Array(N),nb=new Int32Array(N*MAXN),cnt=new Uint8Array(N);
+const CW=[0.91,0.925,0.96];
+let prevE=new Set();const births=[];
+const LINES=['Siento la embriaguez de lo que no se mueve,','la ilusión de haber conquistado el espacio sin salir de mi habitación:','una especie de omnipresencia divina y miserable.','Todo está a mi alcance y nada puedo tocar.','Y es que no estoy en la red:','soy su límite…'];
+const lineEl=document.getElementById('line'),txt=document.getElementById('txt'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let li=-1,lt=0,showPoem=true,thrMul=1,lim=0,fadeT,custom=null,spdMul=1,briM=1,unlocked=false;
+function setLine(i){if(i===-1&&li===LINES.length-1)unlock24();li=i;if(showPoem)conPoem(i);audioChord(i);clearTimeout(fadeT);lineEl.style.opacity=0;fadeT=setTimeout(()=>{lineEl.textContent=i>=0?LINES[i]:'';lineEl.style.opacity=i>=0&&showPoem?1:0},1700)}
+if(still){lineEl.textContent=LINES.join(' ');lineEl.classList.add('still')}
+function poemTick(now){if(custom){if(now>custom.until){custom=null;lt=now}else{thrMul+=(custom.thr-thrMul)*0.015;lim+=(custom.lim-lim)*0.01;spdMul+=(custom.spd-spdMul)*0.02;briM+=(custom.bri-briM)*0.02;return}}
+spdMul+=(1-spdMul)*0.02;briM+=(1-briM)*0.02;
+if(still||!showPoem){thrMul+=(1-thrMul)*0.02;lim-=lim*0.02;return}const hold=li===-1?3500:li===LINES.length-1?12000:li===3?7500:6200;
+if(now-lt>hold){lt=now;setLine(li+1>=LINES.length?-1:li+1)}
+const tThr=li===3?0.58:1,tLim=li===LINES.length-1?1:0;thrMul+=(tThr-thrMul)*0.012;lim+=(tLim-lim)*0.008}
+function unlock24(){if(unlocked)return;unlocked=true;cC.push(`\n>>> desbloquear(24)  # la red de Leech\n# el poema terminó: ya puedes saltar a 24D`);dimb.textContent='Dimensiones: '+pendDim+' · 24 disponible'}
+txt.addEventListener('click',()=>{showPoem=!showPoem;txt.setAttribute('aria-pressed',showPoem);if(still){lineEl.style.display=showPoem?'':'none';return}
+if(!showPoem){clearTimeout(fadeT);lineEl.style.opacity=0;li=-1}else{lt=0}})
+let dim=4,pendDim=4,fadeM=1,dimT=1,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,yaw=0.4,pitch=0.18,vy=0,vp=0,camD=3.6;
+const spd=document.getElementById('spd'),th=document.getElementById('th'),dof=document.getElementById('dof'),play=document.getElementById('play');
+const setPlay=()=>{play.textContent=playing?'Pausa':'Girar';play.setAttribute('aria-label',playing?'Pausar':'Reanudar')};setPlay();
+play.addEventListener('click',()=>{playing=!playing;setPlay()});
+
+const ESC=x=>x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HLR=/(#.*$|\/\/.*$)|('[^'\n]*'?|"[^"\n]*"?)|(^>>>|^»|^\.\.\.)|(→|♪|♫|∑|←)|\b(def|return|function|const|let|for|in|if|else|and|or|not|all|import|from|None|True|False|lambda)\b|([A-Za-z_áéíóúñ][\wáéíóúñ]*)(?=\()|([\wθ]+)(?=\s?\*?=(?!=))|((?<![A-Za-z_θ\d.])-?\d*\.?\d+)|([┌│└┐┘\[\]{}()])/gm;
+const HLC=['cm','st','pr','sy','kw','fn','va','nu','br'];
+function hl(txt){let out='',last=0;for(const m of txt.matchAll(HLR)){out+=ESC(txt.slice(last,m.index));let g=1;while(m[g]===undefined)g++;out+=`<span class="${HLC[g-1]}">${ESC(m[0])}</span>`;last=m.index+m[0].length}return out+ESC(txt.slice(last))}
+function Con(id,max,spd){const el=document.getElementById(id),pre=el.querySelector('pre'),cur=document.createElement('span');cur.className='cur';
+return{q:[],lines:[''],c:null,ci:0,acc:0,spd,max,dirty:true,
+push(s){for(const l of s.split('\n'))this.q.push(l)},
+clear(){this.lines=[''];this.q=[];this.c=null;this.dirty=true},
+get idle(){return this.c===null&&!this.q.length},
+tick(){this.acc+=still?1e4:this.spd;let n=Math.floor(this.acc);this.acc-=n;
+while(n>0){if(this.c===null){if(!this.q.length)break;this.c=this.q.shift();this.ci=0}
+const k=Math.min(n,this.c.length-this.ci);this.lines[this.lines.length-1]+=this.c.slice(this.ci,this.ci+k);this.ci+=k;n-=k;this.dirty=true;
+if(this.ci>=this.c.length){this.c=null;this.lines.push('');if(this.lines.length>this.max)this.lines.shift();n--}}
+if(this.dirty){pre.innerHTML=hl(this.lines.join('\n'));pre.appendChild(cur);this.dirty=false}}}}
+const cA=Con('cA',24,2.6),cB=Con('cB',24,2.2),cC=Con('cC',26,1.5),cD=Con('cD',44,0.9);
+const fx=n=>(n<0?'':' ')+n.toFixed(3),TAU=Math.PI*2,md=a=>((a%TAU)+TAU)%TAU;
+function rotV(v){for(const[i,j,r]of PL[dim]){const C=Math.cos(t*r),S=Math.sin(t*r),u=C*v[i]-S*v[j];v[j]=S*v[i]+C*v[j];v[i]=u}return v}
+function rotM(){const cols=[];for(let k=0;k<dim;k++){const v=new Array(dim).fill(0);v[k]=1;cols.push(rotV(v))}return[...Array(dim).keys()].map(r=>cols.map(col=>col[r]))}
+const KEYS=[['embriaguez','no se mueve'],['espacio','habitación'],['omnipresencia','miserable'],['alcance','nada','tocar'],['no estoy','red'],['límite']];
+const MAP=[["observador.v = 0  # embriaguez inmóvil","red.v = omega('xw', 'yz', 'zw')"],["dominio = proyectar(S, R3)  # sin salir","conquista = dominio"],["all(dist(yo, n) == c for n in red)","True  # divina and miserable"],["umbral *= 0.58  # negación","romper(enlaces)"],["yo not in red  # True","restaurar(enlaces)"],["yo = frontera(red)  # ∂red","apagar(nodos); encender(borde)"]];
+let lastA=-1e9,lastB=-1e9,lastC=0,bCount=0,dState=0,dT=0;
+function conPoem(i){lastC=performance.now();if(i<0){cC.push('\n>>> silencio()\n# reiniciar ciclo');return}
+const s=LINES[i],tok=s.toLowerCase().match(/[a-záéíóúüñ]+/g)||[],sil=tok.reduce((a,w)=>a+(w.match(/[aeiouáéíóúü]+/g)||[]).length,0);
+cC.push(`\n>>> v = versos[${i}]\n>>> print(v)\n${s}\n>>> analizar(v)\n{'tokens': ${tok.length}, 'silabas': ${sil}, 'chars': ${s.length},\n 'clave': [${KEYS[i].map(k=>"'"+k+"'").join(', ')}]}\n>>> efecto(v)\n${MAP[i].join('\n')}`)}
+const SRC=`// proyectar.js   S³ → R³
+function rotar4([x,y,z,w], t){
+  [x,w] = giro(x, w, t);       // xw
+  [y,z] = giro(y, z, .71*t);   // yz
+  [z,w] = giro(z, w, .29*t);   // zw
+  return [x, y, z, w];
+}
+function giro(a, b, θ){
+  const c = cos(θ), s = sin(θ);
+  return [c*a - s*b, s*a + c*b];
+}
+function proyectar([x,y,z,w]){
+  const r = hypot(x, y, z);
+  const k = (1 - .16*abs(w)) / r;
+  return [x*k, y*k, z*k];   // a R³
+}
+function luz(w){                // lo que huye
+  return suave(.96 - abs(w));   // por w se apaga
+}
+function enlazar(a, b, u){      // cerca en 4D,
+  return dist4(a, b) < u;       // no en pantalla
+}
+// el observador no es un nodo:
+const yo = frontera(red);       // ∂red`;
+cA.push(`semilla = ${SEEDS}\n# esta red no se repite`);
+if(still)LINES.forEach((_,i)=>conPoem(i));
+function conTick(now,ne,nt,thr){
+if(cA.idle&&now-lastA>900&&dim===24){lastA=now;const M=rotM(),f7=n=>(n<0?'-':' ')+Math.abs(n).toFixed(2).slice(1);
+cA.push(`» t = ${t.toFixed(3)}\n  planos = ${PL[24].length}  ocultas = 21\n  R24[:3, :6]\n${M.slice(0,3).map((r,k)=>(k===0?'  ┌':k===2?'  └':'  │')+r.slice(0,6).map(f7).join(' ')+(k===0?' ┐':k===2?' ┘':' │')).join('\n')}\n  visible_medio = ${meanVis.toFixed(3)}`)}
+else if(cA.idle&&now-lastA>900){lastA=now;const M=rotM(),f7=n=>(n<0?'-':' ')+Math.abs(n).toFixed(2).slice(1),ff=dim===7?f7:fx,row=r=>M[r].map(ff).join(' ');
+const rows=M.map((_,r)=>(r===0?`  R${dim} ┌`:r===dim-1?'     └':'     │')+row(r)+(r===0?' ┐':r===dim-1?' ┘':' │')).join('\n');
+const ang=PL[dim].map(([i,j,k])=>`θ${AX[i]}${AX[j]}=${fx(md(t*k))}`);let al='';for(let k=0;k<ang.length;k+=2)al+='\n  '+ang.slice(k,k+2).join(' ');
+cA.push(`» t = ${t.toFixed(3)}${al}\n${rows}`)}
+if(cB.idle&&now-lastB>450){lastB=now;let i=0;for(let k=0;k<25;k++){i=Math.floor(Math.random()*N);if(B[i]>0.3)break}
+const q=[...Array(dim).keys()].map(k=>Q[i*QS+k]),p=[0,1,2].map(k=>pPos[i*3+k]);
+cB.push(`node[${i}]\n  S${SUP[dim]} (${dim===24?q.slice(0,3).map(v=>v.toFixed(2)).join(',')+', … oculto='+Math.hypot(...q.slice(3)).toFixed(2):q.map(v=>v.toFixed(dim===7?2:3)).join(',')})\n  R³ (${p.map(v=>v.toFixed(2)).join(',')})  luz ${B[i].toFixed(2)}`);
+if(++bCount%4===0)cB.push(`∑ enlaces=${ne}  caras=${nt}\n  umbral=${thr.toFixed(3)}  lim=${lim.toFixed(2)}`)}
+if(cC.idle&&li>=0&&showPoem&&!still&&now-lastC>2600){lastC=now;cC.push(`>>> umbral, lim\n(${thr.toFixed(3)}, ${lim.toFixed(2)})`)}
+if(cD.idle){if(dState===0){cD.push(SRC);dState=1}else if(dState===1){cD.push(`\n// ok · ${ne} enlaces vivos`);dState=2;dT=now}else if(!still&&now-dT>5000){cD.clear();dState=0}}
+cA.tick();cB.tick();cC.tick();cD.tick()}
+const snd=document.getElementById('snd');let au=null,soundOn=false;
+const mf=m=>440*Math.pow(2,(m-69)/12),NN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],nn=m=>NN[m%12]+(Math.floor(m/12)-1);
+const kicks=[],hats=[],flashes=new Map();let meanVis=0;
+const CH={'-1':[38,45,50,57],0:[38,45,53,57],1:[34,41,50,53],2:[41,48,53,57],3:[43,50,55,58],4:[38,45,50,57],5:[38,45,52,57]};
+let SCALE=[50,53,55,57,60,62,65,67,69,72,74,77,79,81,84];const scaleOf=ch=>{const pc=new Set(ch.map(m=>m%12));const o=[];for(let m=50;m<=86;m++)if(pc.has(m%12))o.push(m);return o},cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function initAudio(){const C=new(window.AudioContext||window.webkitAudioContext)();
+const master=C.createGain();master.gain.value=0;const comp=C.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;master.connect(comp);comp.connect(C.destination);
+const rev=C.createConvolver(),len=Math.floor(C.sampleRate*4.5),ir=C.createBuffer(2,len,C.sampleRate);
+for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}rev.buffer=ir;
+const revG=C.createGain();revG.gain.value=0.5;rev.connect(revG);revG.connect(master);
+const dl=C.createDelay(2);dl.delayTime.value=60/72*0.75;const fb=C.createGain();fb.gain.value=0.38;const dlf=C.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=2200;
+dl.connect(dlf);dlf.connect(fb);fb.connect(dl);const dlG=C.createGain();dlG.gain.value=0.35;dlf.connect(dlG);dlG.connect(master);dlG.connect(rev);
+const flt=C.createBiquadFilter();flt.type='lowpass';flt.frequency.value=600;flt.Q.value=2;const padG=C.createGain();padG.gain.value=0.9;flt.connect(padG);padG.connect(master);padG.connect(rev);
+const voices=[];
+const nb2=C.createBuffer(1,Math.floor(C.sampleRate*0.2),C.sampleRate),nd=nb2.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+return{C,master,rev,dl,flt,voices,noise:nb2,next:C.currentTime+0.1,beat:0,lastPl:0,lastLog:0}}
+function route(node,pan){const C=au.C;let out=node;if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=cl(pan,-1,1);node.connect(p);out=p}out.connect(au.master);out.connect(au.dl);out.connect(au.rev)}
+function pluck(m,pan,vel){const C=au.C,t0=C.currentTime+0.01,o=C.createOscillator(),o2=C.createOscillator(),g=C.createGain(),g2=C.createGain();
+o.type='triangle';o.frequency.value=mf(m);o2.type='sine';o2.frequency.value=mf(m)*2.001;g2.gain.value=0.3;o2.connect(g2);g2.connect(g);o.connect(g);
+g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(vel,0.0002),t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+1.9);
+route(g,pan);o.start(t0);o2.start(t0);o.stop(t0+2);o2.stop(t0+2)}
+function kick(tt,a){kicks.push([tt,a]);const C=au.C,o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(72,tt);o.frequency.exponentialRampToValueAtTime(40,tt+0.25);
+g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(Math.max(a,0.0002),tt+0.005);g.gain.exponentialRampToValueAtTime(0.0001,tt+0.5);o.connect(g);g.connect(au.master);o.start(tt);o.stop(tt+0.55)}
+function hat(tt,a,pan){hats.push([tt,a]);const C=au.C,s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=au.noise;f.type='highpass';f.frequency.value=7000;
+g.gain.setValueAtTime(Math.max(a,0.0002),tt);g.gain.exponentialRampToValueAtTime(0.0001,tt+0.06);s.connect(f);f.connect(g);route(g,pan);s.start(tt);s.stop(tt+0.08)}
+function audioChord(i){if(!au||!soundOn)return;const ch=CH[i];SCALE=i===-1?[50,53,55,57,60,62,65,67,69,72,74,77,79,81,84]:scaleOf(ch);
+if(cC.q.length<10)cC.push(`>>> acorde  # ♫\n[${ch.map(m=>"'"+nn(m)+"'").join(', ')}]`)}
+function audioTick(ne){if(!au||!soundOn)return;const C=au.C,now=C.currentTime,M=rotM();
+if(births.length&&now-au.lastPl>0.16*(1+lim*6)&&Math.random()<0.6){au.lastPl=now;const r=Math.floor(Math.random()*births.length/2)*2,i=births[r],j=births[r+1];
+const y=(pPos[i*3+1]+pPos[j*3+1])/2,x=(pPos[i*3]+pPos[j*3])/2,m=SCALE[cl(Math.round((y+1)/2*(SCALE.length-1)),0,SCALE.length-1)];
+const vel=0.11*Math.min(1,(B[i]+B[j])/2)*(0.5+0.25*(F[i]+F[j]))*(1-0.7*lim);pluck(m,x,vel);kicks.push([now,vel*3.2]);hats.push([now,vel*0.25]);const fn=performance.now();flashes.set(i*N+j,fn);
+if(now-au.lastLog>0.8&&cB.q.length<6){au.lastLog=now;cB.push(`♪ ${nn(m)}  ← enlace ${i}–${j}\n  pan ${fx(x)}  vel ${vel.toFixed(3)}`)}}
+if(lim>0.4&&Math.random()<0.012){const hm=SCALE[SCALE.length-1-Math.floor(Math.random()*4)]+12,hv=0.035*lim;pluck(hm,Math.random()*2-1,hv);hats.push([now,hv*0.4])}}
+snd.addEventListener('click',()=>{try{if(!au)au=initAudio();soundOn=!soundOn;snd.setAttribute('aria-pressed',soundOn);snd.textContent=soundOn?'Silencio':'Sonido';const C=au.C;
+if(soundOn){C.resume();au.next=C.currentTime+0.1;au.master.gain.setTargetAtTime(0.8,C.currentTime,1.2);audioChord(li)}
+else{au.master.gain.setTargetAtTime(0,C.currentTime,0.3);setTimeout(()=>{if(!soundOn)C.suspend()},900)}}catch(e){snd.textContent='Sin audio'}});
+const guia=document.getElementById('guia'),gbtn=document.getElementById('gbtn'),gx=document.getElementById('gx');
+function setGuia(o){guia.classList.toggle('open',o);guia.setAttribute('aria-hidden',!o);gbtn.setAttribute('aria-expanded',o);if(o)gx.focus();else gbtn.focus({preventScroll:true});try{localStorage.setItem('guiaVista','1')}catch(e){}}
+gbtn.addEventListener('click',()=>setGuia(!guia.classList.contains('open')));gx.addEventListener('click',()=>setGuia(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&guia.classList.contains('open'))setGuia(false)});
+let seen=false;try{seen=!!localStorage.getItem('guiaVista')}catch(e){}if(!seen)setTimeout(()=>setGuia(true),1500);
+const dimb=document.getElementById('dimb');
+dimb.addEventListener('click',()=>{pendDim=(unlocked?{4:5,5:7,7:24,24:4}:{4:5,5:7,7:4,24:4})[pendDim];dimT=0;dimb.textContent='Dimensiones: '+pendDim;dimb.setAttribute('aria-pressed',pendDim!==4)});
+function onDim(){document.querySelector('#cA .hd').textContent=`rot${dim}d.log · planos ${PLN(dim)}`;
+document.querySelector('#cB .hd').textContent=`nodos.stream · S${SUP[dim]} → R³`;
+cA.push(`\n» dimensiones = ${dim}   S${SUP[dim]} → R³`);lastA=performance.now();if(dim===24)cC.push(`\n>>> ver(red)\nNone  # demasiado lejos`)}
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};vy=-dx*0.005;vp=dy*0.005;yaw+=vy;pitch=Math.max(-1.3,Math.min(1.3,pitch+vp))});
+stage.addEventListener('pointerup',()=>{drag=null});
+stage.addEventListener('wheel',e=>{e.preventDefault();camD=Math.max(2.4,Math.min(7,camD*(1+e.deltaY*0.001)))},{passive:false});
+
+const bar=document.getElementById('bar');let idle;const wake=()=>{bar.classList.remove('dim');clearTimeout(idle);idle=setTimeout(()=>bar.classList.add('dim'),3500)};
+addEventListener('pointermove',wake);wake();
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<h?52:38;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+function step(now){poemTick(now||0);
+const s=+spd.value;if(playing){t+=0.0035*s*spdMul;yaw+=0.0007*s}
+if(!drag){vy*=0.94;vp*=0.94;yaw+=vy*0.2;pitch=Math.max(-1.3,Math.min(1.3,pitch+vp*0.2))}
+const cdx=Math.cos(pitch)*Math.sin(yaw),cdy=Math.sin(pitch),cdz=Math.cos(pitch)*Math.cos(yaw);
+const cd=camD+0.6*lim;camera.position.set(cdx*cd,cdy*cd,cdz*cd);camera.lookAt(0,0,0);
+fadeM+=(dimT-fadeM)*0.08;if(dimT===0&&fadeM<0.03){dim=pendDim;dimT=1;onDim()}
+const SD=dim,bs=BASES[dim],pc=PL[dim].map(([i,j,r])=>[i,j,Math.cos(t*r),Math.sin(t*r)]),[lzA,lzW]=LZ[dim],tv=new Float64Array(24);
+const dk=+dof.value,focus=0.62;let vsum=0;
+for(let i=0;i<N;i++){for(let k=0;k<SD;k++)tv[k]=bs[i*SD+k];for(const[a1,a2,C,S]of pc){const u=C*tv[a1]-S*tv[a2];tv[a2]=S*tv[a1]+C*tv[a2];tv[a1]=u}
+let hid=0;for(let k=0;k<QS;k++){const vv=k<SD?tv[k]:0;Q[i*QS+k]=vv;if(k>=3)hid+=vv*vv}
+const x=tv[0],y=tv[1],z=tv[2],aw=Math.sqrt(hid),r3=Math.hypot(x,y,z)||1e-6,k=R*(1-0.16*aw)/r3;
+const px=x*k,py=y*k,pz=z*k;pPos[i*3]=px;pPos[i*3+1]=py;pPos[i*3+2]=pz;
+const bb=Math.max(0,Math.min(1,(lzA-aw)/lzW));B[i]=Math.min(1.5,bb*bb*(3-2*bb)*fadeM*briM);vsum+=r3;
+const dd=px*cdx+py*cdy+pz*cdz;F[i]=1/(1+2.6*dk*Math.abs(dd-focus));
+pB[i]=B[i]*0.95*(1-0.7*lim)}
+meanVis=vsum/N;const thr=+th.value*thrMul*TF[dim],th2=thr*thr;cnt.fill(0);let ne=0;const curE=new Set();births.length=0;
+for(let i=0;i<N;i++){if(B[i]<0.02)continue;const oi=i*QS;
+for(let j=i+1;j<N;j++){if(B[j]<0.02||cnt[i]>=MAXN)continue;if(cnt[j]>=MAXN)continue;
+const oj=j*QS;let d2=0;for(let m=0;m<SD;m++){const df=Q[oi+m]-Q[oj+m];d2+=df*df}if(d2>=th2)continue;
+const key=i*N+j;curE.add(key);if(!prevE.has(key)&&births.length<40)births.push(i,j);
+nb[i*MAXN+cnt[i]++]=j;nb[j*MAXN+cnt[j]++]=i;
+if(ne<MAXE){const e=Math.pow(1-Math.sqrt(d2)/thr,1.2)*0.85*(1-0.75*lim),o=ne*6;let vi=e*B[i]*F[i],vj=e*B[j]*F[j];if(flashes.size){const fs=flashes.get(key);if(fs!==undefined){const env=Math.exp(-(now-fs)/380);vi+=env*1.3;vj+=env*1.3}}
+lPos[o]=pPos[i*3];lPos[o+1]=pPos[i*3+1];lPos[o+2]=pPos[i*3+2];lPos[o+3]=pPos[j*3];lPos[o+4]=pPos[j*3+1];lPos[o+5]=pPos[j*3+2];
+lCol[o]=CW[0]*vi;lCol[o+1]=CW[1]*vi;lCol[o+2]=CW[2]*vi;lCol[o+3]=CW[0]*vj;lCol[o+4]=CW[1]*vj;lCol[o+5]=CW[2]*vj;ne++}}}
+prevE=curE;let nt=0;const tt2=th2*0.62;
+for(let i=0;i<N&&nt<MAXT;i++){const ci=cnt[i];for(let p=0;p<ci&&nt<MAXT;p++){const j=nb[i*MAXN+p];if(j<=i)continue;
+for(let q=p+1;q<ci&&nt<MAXT;q++){const k=nb[i*MAXN+q];if(k<=i)continue;
+let d2=0;for(let m=0;m<SD;m++){const df=Q[j*QS+m]-Q[k*QS+m];d2+=df*df}if(d2>tt2)continue;
+const o=nt*9,ids=[i,j,k];for(let m=0;m<3;m++){const v=ids[m],al=0.075*(1-0.8*lim)*B[v]*F[v];tPos[o+m*3]=pPos[v*3];tPos[o+m*3+1]=pPos[v*3+1];tPos[o+m*3+2]=pPos[v*3+2];tCol[o+m*3]=CW[0]*al;tCol[o+m*3+1]=CW[1]*al;tCol[o+m*3+2]=CW[2]*al}nt++}}}
+lGeo.setDrawRange(0,ne*2);lGeo.attributes.position.needsUpdate=true;lGeo.attributes.color.needsUpdate=true;
+tGeo.setDrawRange(0,nt*3);tGeo.attributes.position.needsUpdate=true;tGeo.attributes.color.needsUpdate=true;
+pGeo.attributes.position.needsUpdate=true;pGeo.attributes.aB.needsUpdate=true;
+let kp=0,hp=0;if(au&&soundOn){const ct=au.C.currentTime;for(let k=kicks.length-1;k>=0;k--){const d=ct-kicks[k][0];if(d>1.5){kicks.splice(k,1);continue}if(d>=0)kp+=kicks[k][1]*Math.exp(-d*7)}
+for(let k=hats.length-1;k>=0;k--){const d=ct-hats[k][0];if(d>0.6){hats.splice(k,1);continue}if(d>=0)hp+=hats[k][1]*Math.exp(-d*18)}}
+for(const[key,fs]of flashes){const env=Math.exp(-(now-fs)/380);if(env<0.02){flashes.delete(key);continue}const a1=Math.floor(key/N),a2=key%N;pB[a1]=Math.min(1.8,pB[a1]+env);pB[a2]=Math.min(1.8,pB[a2]+env)}
+scene.scale.setScalar(1+0.06*kp);const nbB=(dim===24?1.9:1)*(1+12*hp);neb.material.uniforms.uCol.value.setRGB(0.91*nbB,0.925*nbB,0.96*nbB);
+const fz=cd-focus,rb=1+1.8*lim+3*kp;rim.material.uniforms.uCol.value.setRGB(0.91*rb,0.925*rb,0.96*rb);for(const m of[pMat,rim.material,neb.material]){m.uniforms.uFocus.value=fz;m.uniforms.uDof.value=dk}
+neb.rotation.y=t*0.35;neb.rotation.x=t*0.12;rim.rotation.y=-t*0.08;
+conTick(now||0,ne,nt,thr);audioTick(ne);renderer.render(scene,camera);requestAnimationFrame(step)}
+load.remove();requestAnimationFrame(step);
+}
+}
+</script>
+</body>
+</html>
